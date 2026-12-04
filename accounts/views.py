@@ -118,7 +118,7 @@ def verify_email(request, uidb64, token):
             profile.verification_status = profile.VERIFIED
             profile.verified_role = profile.STUDENT
         else:
-            # teachers wait for an admin to approve them
+            # coaches wait for an admin to approve them
             profile.verification_status = profile.PENDING
         profile.save()
 
