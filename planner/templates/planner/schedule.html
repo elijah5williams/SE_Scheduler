@@ -35,11 +35,12 @@
                     {% endwith %}
                     {% else %}
                     <div class="schedule-event type-{{ item.type }}">
-                        <div class="schedule-time">{{ item.time|time:"g:i A" }}–{{ item.end_time|time:"g:i A" }}</div>
+                        <div class="schedule-time">{% if item.kind == 'deadline' %}Due {{ item.time|time:"g:i A" }}{% else %}{{ item.time|time:"g:i A" }}–{{ item.end_time|time:"g:i A" }}{% endif %}</div>
                         <span class="tag">{{ item.label }}</span>
                         <h3>{{ item.title }}</h3>
                         {% if item.location %}<p>{{ item.location }}</p>{% endif %}
                         {% if item.team_event %}<div class="mini-actions"><span class="team-note">From your coach</span></div>
+                        {% elif item.kind == 'deadline' %}<div class="mini-actions"><form method="post" action="{% url 'planner:task_toggle' item.object.pk %}">{% csrf_token %}<input type="hidden" name="next" value="planner:schedule"><button type="submit" class="link-button">Mark done</button></form><a href="{% url 'planner:task_update' item.object.pk %}">Edit</a></div>
                         {% elif item.kind == 'event' %}<div class="mini-actions"><a href="{% url 'planner:event_update' item.object.pk %}">Edit</a><a class="danger-link" href="{% url 'planner:event_delete' item.object.pk %}">Delete</a></div>{% endif %}
                     </div>
                     {% endif %}
@@ -51,7 +52,7 @@
     {% endfor %}
 </section>
 
-<div class="legend"><span><i class="class"></i>Class</span><span><i class="practice"></i>Athletics</span><span><i class="study"></i>Study</span><span><i class="routine"></i>Routine</span><span><i class="other"></i>Other</span></div>
+<div class="legend"><span><i class="class"></i>Class</span><span><i class="practice"></i>Athletics</span><span><i class="study"></i>Study</span><span><i class="routine"></i>Routine</span><span><i class="deadline"></i>Due</span><span><i class="other"></i>Other</span></div>
 
 {% for team in teams %}
     {% if team.hub and team.hub.games or team.team_events %}

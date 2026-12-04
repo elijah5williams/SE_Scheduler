@@ -27,3 +27,6 @@
     .nav-links { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
     .nav-name { display: none; }
 }
+
+.nav-user .theme-toggle { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; font-size: 17px; line-height: 1; border-radius: 50%; }
+.nav-user .theme-toggle:hover { background: linear-gradient(180deg, #3b414d, #14171d); color: #fff; }

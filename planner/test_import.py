@@ -320,3 +320,37 @@ class BrightspaceTests(TestCase):
         with mock.patch("urllib.request.OpenerDirector.open", side_effect=error):
             with self.assertRaisesRegex(brightspace.BrightspaceError, "log-in page"):
                 brightspace.download(FEED_URL)
+
+
+class AllDayAndScheduleTests(TestCase):
+    def setUp(self):
+        self.user = make_user()
+        self.client.login(username="athlete", password="pw-test-123")
+
+    def test_all_day_items_stay_on_their_day(self):
+        day = timezone.localdate() + timedelta(days=3)
+        text = ("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:q7\r\nSUMMARY:quiz 7\r\nLOCATION:Discrete Structures\r\n"
+                f"DTSTART;VALUE=DATE:{day:%Y%m%d}\r\nDTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}\r\n"
+                "END:VEVENT\r\nEND:VCALENDAR\r\n")
+        work = brightspace.work_from_events(brightspace.parse_ics(text))
+        self.assertEqual(timezone.localtime(work["q7"]["due_date"]).date(), day)
+
+        # One saved a day late by the old reading is moved back without a "due date changed" alert.
+        feed = BrightspaceFeed.objects.create(user=self.user, url=FEED_URL, synced_at=timezone.now())
+        AcademicTask.objects.create(user=self.user, title="quiz 7", course="Discrete Structures", source="brightspace",
+                                    external_id="q7", due_date=work["q7"]["due_date"] + timedelta(days=1))
+        self.assertEqual(brightspace.sync_feed(feed, text=text), (0, 0))
+        self.assertEqual(timezone.localtime(AcademicTask.objects.get().due_date).date(), day)
+
+    def test_academic_work_shows_on_my_schedule(self):
+        due = timezone.localtime() + timedelta(days=2)
+        AcademicTask.objects.create(user=self.user, title="hw7", course="Data Structures", due_date=due.replace(hour=23, minute=59))
+        AcademicTask.objects.create(user=self.user, title="Old done one", course="X", completed=True, due_date=due)
+        AcademicTask.objects.create(user=self.user, title="Far away", course="X", due_date=due + timedelta(days=30))
+        response = self.client.get(reverse("planner:schedule"))
+        self.assertContains(response, "hw7")
+        self.assertContains(response, "Due 11:59 PM")
+        self.assertContains(response, "type-deadline")
+        self.assertNotContains(response, "Old done one")
+        self.assertNotContains(response, "Far away")
+        self.assertContains(response, "data-theme-toggle")

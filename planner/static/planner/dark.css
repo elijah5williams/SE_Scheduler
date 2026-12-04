@@ -89,7 +89,7 @@ html.dark .schedule-event.type-practice, html.dark .schedule-event.type-game, ht
 html.dark .calendar-plan-item.kind-athletic { background: rgba(52, 178, 133, .13); border-color: #34b285; }
 html.dark .schedule-event.type-study, html.dark .calendar-plan-item.kind-study { background: rgba(231, 174, 72, .13); border-color: #e7ae48; }
 html.dark .schedule-event.type-routine, html.dark .schedule-event.type-other, html.dark .calendar-plan-item.kind-routine { background: rgba(160, 140, 220, .14); border-color: #a08cdc; }
-html.dark .calendar-plan-item.kind-deadline { background: rgba(255, 110, 100, .12); border-color: #ff7a70; }
+html.dark .schedule-event.type-deadline, html.dark .calendar-plan-item.kind-deadline { background: rgba(255, 110, 100, .12); border-color: #ff7a70; }
 html.dark .calendar-check { background: var(--d-surface-2); border-color: #8a6d2a; color: #f2c470; }
 html.dark .routine-mark { background: rgba(160, 140, 220, .16); color: #c3b5f0; }
 html.dark .tip-card, html.dark .course-cleanup-bar { background: rgba(231, 174, 72, .1); border-color: rgba(231, 174, 72, .35); color: var(--d-text); }
@@ -157,3 +157,7 @@ html.dark .hero .eyebrow, html.dark .planner-hero .eyebrow { color: var(--gold);
 html.dark .schedule-event .tag, html.dark .calendar-plan-item .tag { filter: brightness(1.6); }
 html.dark .schedule-event p, html.dark .calendar-plan-item p { color: var(--d-muted); }
 html.dark body.auth .field select { color: var(--d-text); }
+html.dark .check-button:not(.checked) { color: #4a5568; background: var(--d-surface-2); border-color: var(--d-line); }
+html.dark .check-button.checked, html.dark .check-button:hover { color: #fff; background: #20a07f; border-color: #20a07f; }
+html.dark .link-button { color: #6ed3ac; }
+html.dark .theme-toggle { background: var(--d-surface-2); color: var(--d-text); border-color: var(--d-line); }
