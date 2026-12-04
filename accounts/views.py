@@ -58,7 +58,11 @@ def signup(request):
     if request.user.is_authenticated:
         return redirect(settings.LOGIN_REDIRECT_URL)
 
-    form = SignupForm(request.POST or None)
+    from planner.models import Profile
+
+    wants_coach = (request.POST.get("role") or request.GET.get("as")) == Profile.COACH
+    role = Profile.COACH if wants_coach else Profile.STUDENT
+    form = SignupForm(request.POST or None, role=role)
     if request.method == "POST" and form.is_valid():
         user = form.save(commit=False)
         user.is_active = False  # can't log in until the school email is verified
@@ -66,8 +70,9 @@ def signup(request):
         user.save()  # the signal creates the profile here
 
         profile = user.profile
-        profile.role = form.cleaned_data["role"]
+        profile.role = role
         profile.school_email = form.cleaned_data["school_email"]
+        profile.signup_team = form.cleaned_data.get("team")  # joined once the email is confirmed
         profile.save()
 
         uid = urlsafe_base64_encode(force_bytes(user.pk))
@@ -77,7 +82,7 @@ def signup(request):
             send_mail(
                 "Verify your Athlete Academic Assistant account",
                 (
-                    f"Hi {user.username},\n\n"
+                    f"Hi {user.first_name or user.username},\n\n"
                     "Confirm your school email to finish creating your account:\n"
                     f"{link}\n\n"
                     "If you didn't sign up, you can ignore this email."
@@ -90,11 +95,11 @@ def signup(request):
             logger.exception("Could not send verification email to %s", user.email)
             user.delete()
             form.add_error(None, "We couldn't send the verification email right now. Please try again in a few minutes.")
-            return render(request, "registration/signup.html", {"form": form})
+            return render(request, "registration/signup.html", {"form": form, "is_coach": wants_coach})
         request.session["verification_email"] = user.email
         return redirect("verification_sent")
 
-    return render(request, "registration/signup.html", {"form": form})
+    return render(request, "registration/signup.html", {"form": form, "is_coach": wants_coach})
 
 
 @login_not_required  # people click this from their email while logged out
@@ -117,6 +122,13 @@ def verify_email(request, uidb64, token):
         if profile.role == profile.STUDENT:
             profile.verification_status = profile.VERIFIED
             profile.verified_role = profile.STUDENT
+            team = profile.signup_team
+            if team:
+                # Join the team picked at sign-up, with the coach's events on their schedule.
+                team.athletes.add(user)
+                for assignment in team.assignments.all():
+                    assignment.push_to(user)
+                profile.signup_team = None
         else:
             # coaches wait for an admin to approve them
             profile.verification_status = profile.PENDING

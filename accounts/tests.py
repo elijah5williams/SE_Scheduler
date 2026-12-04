@@ -37,8 +37,8 @@ class LoginFlowTests(TestCase):
         self.assertContains(response, "Please enter a correct username and password")
 
     def signup(self, password="Tr1cky-horse-9", **extra):
-        data = {"username": "newbie", "school_email": "newbie@assumption.edu", "role": "student",
-                "password1": password, "password2": password, **extra}
+        data = {"first_name": "New", "last_name": "Bie", "username": "newbie", "school_email": "newbie@assumption.edu",
+                "team": "none", "password1": password, "password2": password, **extra}
         return self.client.post(reverse("signup"), data)
 
     def test_signup_emails_a_verification_link_then_activates(self):
@@ -138,25 +138,93 @@ class SecurityTests(TestCase):
 
     def test_signup_rejects_other_edu_domains(self):
         response = self.client.post(reverse("signup"), {
-            "username": "outsider", "school_email": "someone@harvard.edu", "role": "student",
+            "first_name": "Out", "last_name": "Sider", "team": "none",
+            "username": "outsider", "school_email": "someone@harvard.edu",
             "password1": "Tr1cky-horse-9", "password2": "Tr1cky-horse-9",
         })
         self.assertContains(response, "Please use your school email address.")
         self.assertFalse(User.objects.filter(username="outsider").exists())
 
 
+class AthleteSignupTests(TestCase):
+    """Sign-up is for athletes, with a separate coach version; Teacher is gone."""
+
+    def setUp(self):
+        from planner.models import Assignment, Team
+
+        self.team = Team.objects.create(name="Assumption Field Hockey")
+        Assignment.objects.create(team=self.team, title="Morning lift", date="2030-01-07",
+                                  start_time="07:00", end_time="08:00", event_type="workout")
+
+    def data(self, **extra):
+        return {"first_name": "Jordan", "last_name": "Lee", "username": "jordan.lee",
+                "school_email": "jordan.lee@assumption.edu", "team": str(self.team.pk),
+                "password1": "Tr1cky-horse-9", "password2": "Tr1cky-horse-9", **extra}
+
+    def test_athlete_page(self):
+        page = self.client.get(reverse("signup"))
+        self.assertContains(page, "Join your team")
+        self.assertContains(page, "Field Hockey")  # "Assumption " is dropped from team names
+        self.assertContains(page, 'value="none"')  # "My team isn't listed"
+        self.assertContains(page, "?as=coach")
+        self.assertNotContains(page, "Teacher")
+
+    def test_coach_page_has_no_team_question(self):
+        page = self.client.get(reverse("signup") + "?as=coach")
+        self.assertContains(page, "Create a coach account")
+        self.assertNotContains(page, "Choose your team")
+
+    def test_athlete_joins_team_after_confirming_email(self):
+        response = self.client.post(reverse("signup"), self.data())
+        self.assertRedirects(response, reverse("verification_sent"), fetch_redirect_response=False)
+        user = User.objects.get(username="jordan.lee")
+        self.assertEqual((user.first_name, user.last_name), ("Jordan", "Lee"))
+        self.assertFalse(self.team.athletes.filter(pk=user.pk).exists())  # not on the roster yet
+        self.assertIn("Hi Jordan", mail.outbox[0].body)
+
+        link = re.search(r"https?://\S+", mail.outbox[0].body).group(0)
+        self.client.get(link)
+        self.assertTrue(self.team.athletes.filter(pk=user.pk).exists())
+        self.assertTrue(user.events.filter(title="Morning lift").exists())
+        user.refresh_from_db()
+        self.assertIsNone(user.profile.signup_team)
+
+    def test_team_is_required_for_athletes(self):
+        response = self.client.post(reverse("signup"), self.data(team=""))
+        self.assertContains(response, "Choose your team")
+        self.assertFalse(User.objects.filter(username="jordan.lee").exists())
+
+    def test_coach_signup_waits_for_approval(self):
+        data = self.data(role="coach")
+        del data["team"]
+        self.client.post(reverse("signup") + "?as=coach", data)
+        user = User.objects.get(username="jordan.lee")
+        link = re.search(r"https?://\S+", mail.outbox[0].body).group(0)
+        self.client.get(link)
+        user.refresh_from_db()
+        self.assertEqual(user.profile.role, "coach")
+        self.assertFalse(user.profile.is_verified_coach)
+        self.assertFalse(self.team.athletes.filter(pk=user.pk).exists())
+
+    def test_roster_athletes_are_told_to_reset_their_password(self):
+        User.objects.create_user("jordan.lee", email="jordan.lee@assumption.edu")
+        response = self.client.post(reverse("signup"), self.data(username="jordan.lee2"))
+        self.assertContains(response, "You already have an account")
+        self.assertContains(response, "Forgot password?")
+
+
 class RoleChoiceTests(TestCase):
     """The app is for athletes and coaches only."""
 
-    def test_signup_offers_athlete_and_coach(self):
-        page = self.client.get(reverse("signup"))
-        self.assertContains(page, "Athlete")
-        self.assertContains(page, "Coach")
-        self.assertNotContains(page, "Teacher")
-        self.assertNotContains(page, 'value="teacher"')
+    def test_signup_has_no_teacher_option(self):
+        for url in (reverse("signup"), reverse("signup") + "?as=coach"):
+            page = self.client.get(url)
+            self.assertNotContains(page, "Teacher")
+            self.assertNotContains(page, 'value="teacher"')
 
     def test_teacher_role_is_refused(self):
         response = self.client.post(reverse("signup"), {
+            "first_name": "Pro", "last_name": "Fessor", "team": "none",
             "username": "prof", "school_email": "prof@assumption.edu", "role": "teacher",
             "password1": "Tr1cky-horse-9", "password2": "Tr1cky-horse-9",
         })

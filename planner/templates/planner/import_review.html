@@ -1,0 +1,64 @@
+{% extends "planner/base.html" %}
+{% load static %}
+
+{% block title %}Check your due dates · Athlete Academic Assistant{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'planner/import.css' %}">{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div><span class="eyebrow">Almost done</span><h1>Check your due dates.</h1><p>We found {{ found|length }} dated item{{ found|length|pluralize }}{% if file_name %} in {{ file_name }}{% endif %}. Fix anything that's off, untick what you don't want, then add them.{% if past_count %} {{ past_count }} date{{ past_count|pluralize:" has,s have" }} already passed, so {{ past_count|pluralize:"it starts,they start" }} unticked.{% endif %}</p></div>
+</div>
+
+<form method="post" action="{% url 'planner:syllabus_save' %}" class="panel table-panel" data-review>
+    {% csrf_token %}
+    <input type="hidden" name="rows" value="{{ found|length }}">
+    <div class="review-head">
+        <div class="field">
+            <label for="course">Course</label>
+            <input id="course" name="course" value="{{ course }}" placeholder="Example: MAT 118" maxlength="80" required>
+        </div>
+        <span class="review-count" data-count>{{ picked_count }} selected</span>
+    </div>
+    <div class="review-labels"><span></span><span>Work</span><span>Type</span><span>Due date</span><span>Time</span></div>
+
+    <div class="review-list">
+    {% for item in found %}{% if item.picked or item.task_type != "other" %}
+        {% include "planner/_review_row.html" %}
+    {% endif %}{% endfor %}
+    </div>
+
+    <details class="review-more">
+        <summary>Other dated lines (class topics, etc.)</summary>
+        <div class="review-list">
+        {% for item in found %}{% if not item.picked and item.task_type == "other" %}
+            {% include "planner/_review_row.html" %}
+        {% endif %}{% endfor %}
+        </div>
+    </details>
+
+    <div class="review-foot">
+        <div class="select-links"><button type="button" data-all>Select all</button><button type="button" data-none>Select none</button></div>
+        <div class="inline-actions">
+            <a class="button button-ghost" href="{% url 'planner:import_hub' %}">Start over</a>
+            <button class="button button-primary" type="submit" data-submit>Add {{ picked_count }} to my plan</button>
+        </div>
+    </div>
+</form>
+
+<script>
+  (function () {
+    var form = document.querySelector("[data-review]");
+    var boxes = form.querySelectorAll(".review-row input[type=checkbox]");
+    function update() {
+      var n = 0;
+      boxes.forEach(function (box) { box.closest(".review-row").classList.toggle("off", !box.checked); if (box.checked) n++; });
+      form.querySelector("[data-count]").textContent = n + " selected";
+      form.querySelector("[data-submit]").textContent = "Add " + n + " to my plan";
+    }
+    boxes.forEach(function (box) { box.addEventListener("change", update); });
+    form.querySelector("[data-all]").addEventListener("click", function () { boxes.forEach(function (b) { if (b.closest("details") === null || b.closest("details").open) b.checked = true; }); update(); });
+    form.querySelector("[data-none]").addEventListener("click", function () { boxes.forEach(function (b) { b.checked = false; }); update(); });
+    update();
+  })();
+</script>
+{% endblock %}

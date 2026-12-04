@@ -16,7 +16,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import push
+from . import brightspace, push
 from .models import AcademicTask, Event, Profile, PushSubscription, RoutineSession, StudySession, Team
 from .services import events_on
 
@@ -91,6 +91,7 @@ def more(request):
 
 @login_required
 def status(request):
+    brightspace.sync_if_stale(request.user)  # the app checks this every few minutes
     response = JsonResponse({"badge": things_left_today(request.user)})
     response["Cache-Control"] = "private, no-store"
     return response

@@ -1,79 +1,88 @@
 {% extends "registration/auth_base.html" %}
-{% block title %}Create account · Athlete Academic Assistant{% endblock %}
+{% block title %}{% if is_coach %}Coach sign-up{% else %}Join your team's agenda{% endif %} · Athlete Academic Assistant{% endblock %}
 {% block content %}
   <style>
-    .role-field { border: 0; padding: 0; margin: 1.25rem 0; min-width: 0; }
-    .role-field legend { padding: 0; margin-bottom: .55rem; font-size: 13px; font-weight: 700; color: var(--soft); }
-    .role-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; }
-    .role-option {
-      position: relative; display: block; margin: 0; padding: .8rem .9rem;
-      border: 1px solid var(--line-strong); border-radius: 13px;
-      background: #fff; cursor: pointer;
-      transition: border-color .15s, background .15s, box-shadow .15s;
+    .name-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .name-row .field { min-width: 0; }
+    .field select {
+      width: 100%; height: 52px; padding: 0 40px 0 15px; font: inherit; font-size: 15px; color: var(--text);
+      background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a95a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 18px;
+      border: 1px solid transparent; border-radius: 13px; appearance: none; -webkit-appearance: none; cursor: pointer;
     }
-    .role-option:hover { background: var(--field-hover); }
-    .role-option input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-    .role-title { display: block; font-weight: 700; color: var(--text); }
-    .role-desc { display: block; margin-top: .15rem; font-size: .78rem; color: var(--muted); line-height: 1.35; }
-    .role-option:has(input:checked) { border-color: var(--gold); background: #eef4fd; box-shadow: 0 0 0 1px var(--gold); }
-    .role-option:has(input:focus-visible) { box-shadow: 0 0 0 4px rgba(31, 95, 191, .2); }
-    @media (max-width: 560px) { .role-options { grid-template-columns: 1fr; } }
+    .field select:hover { background-color: var(--field-hover); }
+    .field select:focus { outline: none; border-color: #b9cbe3; box-shadow: 0 0 0 4px rgba(31, 95, 191, .12); }
+    .field select[aria-invalid="true"] { border-color: var(--danger); }
+    .agenda-points { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 22px; padding: 0; list-style: none; }
+    .agenda-points li { padding: 5px 11px; border-radius: 999px; background: var(--field); color: var(--soft); font-size: 12.5px; font-weight: 600; }
+    .role-switch { margin: 16px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+    .coach-note { margin: -6px 0 20px; padding: 11px 14px; border-radius: 12px; background: var(--field); color: var(--soft); font-size: 13.5px; line-height: 1.45; }
+    @media (max-width: 420px) { .name-row { grid-template-columns: 1fr; gap: 0; } }
   </style>
 
-  <h1>Create your account</h1>
-  <p class="lede">Use your Assumption email to get started.</p>
+  {% if is_coach %}
+    <h1>Create a coach account</h1>
+    <p class="lede">Use your Assumption email. Coach accounts are checked by an admin before team tools turn on.</p>
+    <p class="coach-note">Once you're approved you can see your roster, post practices and workouts to every athlete's agenda, and keep the team schedule up to date.</p>
+  {% else %}
+    <h1>Join your team's agenda</h1>
+    <p class="lede">Classes, practices, games and study time in one schedule. Sign up with your Assumption email.</p>
+    <ul class="agenda-points" aria-label="What's on your agenda">
+      <li>Classes</li><li>Practices</li><li>Games</li><li>Study time</li>
+    </ul>
+  {% endif %}
 
   <form method="post" novalidate>
     {% csrf_token %}
+    {{ form.role }}
 
     {% if form.non_field_errors %}
-      <ul class="field-error">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      <div class="error-box" role="alert">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
     {% endif %}
 
-    <div class="field">
-      <label for="{{ form.username.id_for_label }}">Username</label>
-      {{ form.username }}
-      <small class="field-hint">Letters, digits and @ . + - _ only.</small>
-      {% if form.username.errors %}<ul class="field-error">{% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <div class="name-row">
+      {% include "registration/_signup_field.html" with field=form.first_name %}
+      {% include "registration/_signup_field.html" with field=form.last_name %}
     </div>
 
-    <div class="field">
-      <label for="{{ form.school_email.id_for_label }}">School email</label>
-      {{ form.school_email }}
-      <small class="field-hint">We'll send a link to this address to confirm it.</small>
-      {% if form.school_email.errors %}<ul class="field-error">{% for error in form.school_email.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-    </div>
+    {% include "registration/_signup_field.html" with field=form.username hint="We'll suggest first.last, the same as team rosters. You'll use it to log in." %}
+    {% include "registration/_signup_field.html" with field=form.school_email hint="We'll send a link to this address to confirm it." %}
 
-    <fieldset class="role-field">
-      <legend>I am a</legend>
-      <div class="role-options">
-        {% for radio in form.role %}
-          <label class="role-option" for="{{ radio.id_for_label }}">
-            {{ radio.tag }}
-            <span class="role-title">{{ radio.choice_label }}</span>
-            <span class="role-desc">{% if radio.data.value == "coach" %}Team schedule, roster and practices · reviewed before approval{% else %}Classes, practices, games and study time{% endif %}</span>
-          </label>
-        {% endfor %}
-      </div>
-      {% if form.role.errors %}<ul class="field-error">{% for error in form.role.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-    </fieldset>
+    {% if form.team %}
+      {% include "registration/_signup_field.html" with field=form.team hint="Your games and your coach's practices show up on your agenda once you confirm your email." %}
+    {% endif %}
 
-    <div class="field">
-      <label for="{{ form.password1.id_for_label }}">Password</label>
-      {{ form.password1 }}
-      <small class="field-hint">Use at least 8 characters. Avoid common or all-numeric passwords.</small>
-      {% if form.password1.errors %}<ul class="field-error">{% for error in form.password1.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-    </div>
+    {% include "registration/_signup_field.html" with field=form.password1 hint="At least 8 characters. Avoid common or all-numeric passwords." %}
+    {% include "registration/_signup_field.html" with field=form.password2 %}
 
-    <div class="field">
-      <label for="{{ form.password2.id_for_label }}">Confirm password</label>
-      {{ form.password2 }}
-      {% if form.password2.errors %}<ul class="field-error">{% for error in form.password2.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-    </div>
-
-    <button type="submit">Create account</button>
+    <button type="submit">{% if is_coach %}Create coach account{% else %}Create my account{% endif %}</button>
   </form>
+
+  {% if is_coach %}
+    <p class="role-switch">Are you an athlete? <a href="{% url 'signup' %}">Sign up as an athlete</a></p>
+  {% else %}
+    <p class="role-switch">Are you a coach? <a href="{% url 'signup' %}?as=coach">Create a coach account</a></p>
+  {% endif %}
 
   <div class="divider">Already have an account?</div>
   <a class="secondary" href="{% url 'login' %}">Log in</a>
+
+  <script>
+    /* Suggest first.last as the username until the person types their own. */
+    (function () {
+      var first = document.getElementById("{{ form.first_name.id_for_label }}");
+      var last = document.getElementById("{{ form.last_name.id_for_label }}");
+      var user = document.getElementById("{{ form.username.id_for_label }}");
+      if (!first || !last || !user) return;
+      var edited = user.value !== "";
+      function part(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9-]/g, ""); }
+      function suggest() {
+        if (edited) return;
+        var a = part(first.value), b = part(last.value);
+        user.value = a && b ? a + "." + b : a || b;
+      }
+      first.addEventListener("input", suggest);
+      last.addEventListener("input", suggest);
+      user.addEventListener("input", function () { edited = user.value !== ""; });
+    })();
+  </script>
 {% endblock %}

@@ -19,6 +19,7 @@ from .forms import (
 from .models import (
     AcademicTask,
     Assignment,
+    BrightspaceFeed,
     Event,
     FlexibleRoutine,
     Profile,
@@ -29,7 +30,7 @@ from .models import (
 )
 from accounts import throttle
 
-from . import push
+from . import brightspace, push
 from .schedule_sync import ScheduleError, game_hub, sync_if_stale, sync_team
 from .services import events_on, generate_study_plan, planner_insights
 
@@ -134,6 +135,7 @@ def dashboard(request):
         return redirect("planner:coach_dashboard")
     teams = list(request.user.teams.exclude(schedule_url=""))
     sync_if_stale(teams)
+    brightspace.sync_if_stale(request.user)
     today = timezone.localdate()
     next_week = today + timedelta(days=7)
     today_events = sorted(events_on(today, request.user), key=lambda event: event.start_time)
@@ -294,9 +296,13 @@ def event_delete(request, pk):
 
 @login_required
 def task_list(request):
+    brightspace.sync_if_stale(request.user)
     tasks = AcademicTask.objects.filter(user=request.user)
     courses = tasks.order_by("course").values_list("course", flat=True).distinct()
-    return render(request, "planner/tasks.html", {"tasks": tasks, "courses": courses})
+    return render(request, "planner/tasks.html", {
+        "tasks": tasks, "courses": courses,
+        "brightspace_connected": BrightspaceFeed.objects.filter(user=request.user).exists(),
+    })
 
 
 @login_required
@@ -338,6 +344,11 @@ def task_delete(request, pk):
     task = get_object_or_404(AcademicTask, pk=pk, user=request.user)
     if request.method == "POST":
         title = task.title
+        if task.source == AcademicTask.BRIGHTSPACE and task.external_id:
+            feed = BrightspaceFeed.objects.filter(user=request.user).first()
+            if feed and task.external_id not in feed.ignored_ids:
+                feed.ignored_ids = [*feed.ignored_ids, task.external_id][-2000:]
+                feed.save(update_fields=["ignored_ids"])
         task.delete()
         messages.success(request, f"{title} was removed.")
         return redirect("planner:tasks")

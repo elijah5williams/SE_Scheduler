@@ -239,3 +239,18 @@ iPhones need iOS 16.4 or newer, and notifications only work in the installed app
 The app files are `planner/pwa.py` (manifest, service worker, offline page), `planner/app_views.py`, `planner/push.py`, `planner/static/planner/app-mode.*`, `dark.css` and `icons/`. After changing `planner/templates/planner/sw.js` or the offline page, bump `CACHE_VERSION` in `planner/pwa.py` so phones pick up the new version.
 
 To try it with sample data: `python manage.py load_demo --username demo --password <a password>` fills only that account.
+
+## Syllabus import and Brightspace
+
+**Academic Work → Import syllabus or Brightspace** (`/tasks/import/`).
+
+- **Syllabus:** upload a PDF, Word (.docx) or text file, or paste the schedule. The app finds the
+  course code, class time and every dated quiz, exam, final, project and homework. It handles
+  "Week of Sep. 14 - 16 - 18" schedules (one line per class meeting, with homework due at the
+  next class when the syllabus says so) and table schedules ("Tue. 9/15 … HW1 Due"). Students
+  check the list, fix anything, and add it. Past dates start unticked.
+- **Brightspace:** students paste their calendar link from Brightspace → Calendar → Subscribe
+  (All Courses). Due dates are checked every hour while they use the site or app. New
+  assignments and changed due dates send a phone notification, and deleted items stay deleted.
+  Links are accepted from `mybrightspace.assumption.edu` and `*.brightspace.com`. Another school
+  address can be added with the `BRIGHTSPACE_HOSTS` environment variable.

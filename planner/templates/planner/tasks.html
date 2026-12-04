@@ -1,11 +1,17 @@
 {% extends "planner/base.html" %}
+{% load static %}
 
 {% block title %}Academic Work · Athlete Academic Assistant{% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static 'planner/import.css' %}">{% endblock %}
 
 {% block content %}
 <div class="page-heading">
     <div><span class="eyebrow">Deadline control</span><h1>Academic work.</h1><p>Capture every assignment and exam before it catches you by surprise.</p></div>
-    <a class="button button-primary" href="{% url 'planner:task_create' %}">+ Add academic work</a>
+    <div class="inline-actions" style="display:flex;flex-wrap:wrap;gap:10px">
+        <a class="button button-ghost" href="{% url 'planner:import_hub' %}">{% if brightspace_connected %}Syllabus &amp; Brightspace{% else %}Import syllabus or Brightspace{% endif %}</a>
+        <a class="button button-primary" href="{% url 'planner:task_create' %}">+ Add academic work</a>
+    </div>
 </div>
 
 {% if courses %}
@@ -23,14 +29,14 @@
         {% for task in tasks %}
             <article class="task-table-row {% if task.completed %}completed{% endif %}">
                 <form method="post" action="{% url 'planner:task_toggle' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="planner:tasks"><button class="check-button {% if task.completed %}checked{% endif %}" aria-label="Toggle complete">✓</button></form>
-                <div><span class="tag">{{ task.course }} · {{ task.get_task_type_display }}</span><h3>{{ task.title }}</h3>{% if task.notes %}<p>{{ task.notes|truncatechars:80 }}</p>{% endif %}</div>
+                <div><span class="tag">{{ task.course }} · {{ task.get_task_type_display }}</span>{% if task.source == "brightspace" %}<span class="source-chip">Brightspace</span>{% elif task.source == "syllabus" %}<span class="source-chip">Syllabus</span>{% endif %}<h3>{{ task.title }}</h3>{% if task.notes %}<p>{{ task.notes|truncatechars:80 }}</p>{% endif %}</div>
                 <div class="deadline {% if task.is_overdue %}danger{% endif %}">{% if task.is_overdue %}<strong>Overdue</strong>{% endif %}<span>{{ task.due_date|date:"M j, Y" }}</span><small>{{ task.due_date|time:"g:i A" }}</small></div>
                 <div><strong>{{ task.estimated_minutes }}</strong><small> minutes</small></div>
                 <div><span class="priority-pill {{ task.priority }}">{{ task.get_priority_display }}</span></div>
                 <div class="row-actions"><a href="{% url 'planner:task_update' task.pk %}">Edit</a><a class="danger-link" href="{% url 'planner:task_delete' task.pk %}">Delete</a></div>
             </article>
         {% empty %}
-            <div class="empty-state"><span>▤</span><h2>Your academic list is clear</h2><p>Add an assignment, exam, reading, or project. The smart planner will take it from there.</p><a class="button button-primary" href="{% url 'planner:task_create' %}">Add your first item</a></div>
+            <div class="empty-state"><span>▤</span><h2>Your academic list is clear</h2><p>Upload a syllabus or connect Brightspace to bring in every due date at once, or add work by hand.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="button button-primary" href="{% url 'planner:import_hub' %}">Upload a syllabus</a><a class="button button-ghost" href="{% url 'planner:task_create' %}">Add one item</a></div></div>
         {% endfor %}
     </div>
 </section>
