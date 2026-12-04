@@ -174,10 +174,27 @@ def schedule(request):
         team.hub = game_hub(team) if team.schedule_url else None
         team.team_events = [a for a in team.assignments.all() if not a.external_id]
     today = timezone.localdate()
+    due_soon = list(AcademicTask.objects.filter(
+        user=request.user, completed=False,
+        due_date__date__range=(today, today + timedelta(days=6)),
+    ))
     days = []
     for offset in range(7):
         day = today + timedelta(days=offset)
         items = []
+        for task in due_soon:
+            due = timezone.localtime(task.due_date)
+            if due.date() == day:
+                items.append({
+                    "kind": "deadline",
+                    "time": due.time(),
+                    "end_time": None,
+                    "title": task.title,
+                    "label": f"Due · {task.course} · {task.get_task_type_display()}",
+                    "type": "deadline",
+                    "location": "",
+                    "object": task,
+                })
         for event in events_on(day, request.user):
             items.append(
                 {

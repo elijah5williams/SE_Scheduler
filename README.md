@@ -254,3 +254,11 @@ To try it with sample data: `python manage.py load_demo --username demo --passwo
   assignments and changed due dates send a phone notification, and deleted items stay deleted.
   Links are accepted from `mybrightspace.assumption.edu` and `*.brightspace.com`. Another school
   address can be added with the `BRIGHTSPACE_HOSTS` environment variable.
+
+## Holiday theme
+
+From December 1 to January 6 the site adds twinkling lights, light snow and a Santa hat on the
+logo. Anyone can turn it off with the 🎄 button in the top menu (or More → Holiday decorations in
+the app), and the choice is remembered. Snow is skipped for people who have "reduce motion" on.
+Set the `FESTIVE_THEME` environment variable on Render to `off` to turn it off for everyone, or `on`
+to show it outside the season.

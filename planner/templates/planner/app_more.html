@@ -45,6 +45,13 @@
       <button type="button" data-theme-value="light" aria-pressed="false">Light</button>
       <button type="button" data-theme-value="dark" aria-pressed="false">Dark</button>
     </div>
+    {% if festive_season %}
+    <label class="more-row" for="festiveSwitch">
+      <span class="ic" aria-hidden="true">🎄</span>
+      <span class="txt">Holiday decorations<small>Snow and lights for the season</small></span>
+      <span class="toggle-switch"><input type="checkbox" role="switch" id="festiveSwitch" data-festive-switch checked><span></span></span>
+    </label>
+    {% endif %}
   </section>
 
   <section class="more-group" aria-labelledby="more-cal">

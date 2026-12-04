@@ -149,6 +149,8 @@ def parse_ics(text):
         name = name.upper()
         if name in ("DTSTART", "DTEND"):
             current[name.lower()[2:]] = _when(value, params)
+            if name == "DTSTART":
+                current["all_day"] = params.get("VALUE") == "DATE" or bool(re.fullmatch(r"\d{8}", value.strip()))
         elif name in ("UID", "SUMMARY", "LOCATION", "DESCRIPTION"):
             current[name.lower()] = _unescape(value).strip()
     return events
@@ -172,7 +174,8 @@ def work_from_events(events, now=None):
     for event in events:
         summary = event.get("summary", "")
         uid = (event.get("uid") or "")[:255]
-        due = event.get("end") or event.get("start")
+        # An all-day item ends at midnight the next day, so it belongs on its start day.
+        due = event.get("start") if event.get("all_day") else (event.get("end") or event.get("start"))
         if not uid or not summary or due is None or STARTS.search(summary):
             continue
         if not (now - LOOK_BACK <= due <= now + LOOK_AHEAD):
@@ -231,9 +234,11 @@ def sync_feed(feed, text=None, notify=True):
             continue
         changes = []
         if task.due_date != item["due_date"]:
+            # Items saved before all-day items were read correctly sat one day late; fix quietly.
+            quiet_fix = task.due_date - item["due_date"] == timedelta(days=1)
             task.due_date = item["due_date"]
             changes.append("due_date")
-            if not task.completed and item["due_date"] > timezone.now():
+            if not task.completed and item["due_date"] > timezone.now() and not quiet_fix:
                 moved.append(task)
         if task.title != item["title"]:
             task.title = item["title"]
