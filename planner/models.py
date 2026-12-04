@@ -274,10 +274,11 @@ class RoutineSession(models.Model):
         return int((end - start).total_seconds() // 60)
 
 class Profile(models.Model):
+    # The app is for athletes and their coaches. "student" is the stored value for athletes.
     STUDENT = "student"
-    TEACHER = "teacher"
+    ATHLETE = STUDENT
     COACH = "coach"
-    ROLE_CHOICES = [(STUDENT, "Student"), (TEACHER, "Teacher"), (COACH, "Coach")]
+    ROLE_CHOICES = [(STUDENT, "Athlete"), (COACH, "Coach")]
 
     UNVERIFIED = "unverified"
     PENDING = "pending"
@@ -313,9 +314,6 @@ class Profile(models.Model):
         return self.verification_status == self.VERIFIED and self.verified_role == self.STUDENT
 
     @property
-    def is_verified_teacher(self):
-        return self.verification_status == self.VERIFIED and self.verified_role == self.TEACHER
-    @property
     def is_verified_coach(self):
         return self.verification_status == self.VERIFIED and self.verified_role == self.COACH
 
@@ -335,11 +333,11 @@ class Profile(models.Model):
 
     @property
     def display_title(self):
-        """What the sidebar calls this person: "Head Coach", "Football Player", "Teacher", ..."""
+        """What the sidebar calls this person: "Head Coach", "Football Player", "Athlete", ..."""
         _, title = self._main_team()
         if title:
             return title
-        return {self.COACH: "Coach", self.TEACHER: "Teacher"}.get(self.role, "Athlete")
+        return "Coach" if self.role == self.COACH else "Athlete"
 
     def get_calendar_token(self, reset=False):
         """Private token for this user's calendar feed URL. Created on first use."""

@@ -143,3 +143,26 @@ class SecurityTests(TestCase):
         })
         self.assertContains(response, "Please use your school email address.")
         self.assertFalse(User.objects.filter(username="outsider").exists())
+
+
+class RoleChoiceTests(TestCase):
+    """The app is for athletes and coaches only."""
+
+    def test_signup_offers_athlete_and_coach(self):
+        page = self.client.get(reverse("signup"))
+        self.assertContains(page, "Athlete")
+        self.assertContains(page, "Coach")
+        self.assertNotContains(page, "Teacher")
+        self.assertNotContains(page, 'value="teacher"')
+
+    def test_teacher_role_is_refused(self):
+        response = self.client.post(reverse("signup"), {
+            "username": "prof", "school_email": "prof@assumption.edu", "role": "teacher",
+            "password1": "Tr1cky-horse-9", "password2": "Tr1cky-horse-9",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="prof").exists())
+
+    def test_athlete_title(self):
+        user = User.objects.create_user("runner", password=PASSWORD)
+        self.assertEqual(user.profile.display_title, "Athlete")

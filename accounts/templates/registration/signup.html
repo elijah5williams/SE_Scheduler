@@ -4,7 +4,7 @@
   <style>
     .role-field { border: 0; padding: 0; margin: 1.25rem 0; min-width: 0; }
     .role-field legend { padding: 0; margin-bottom: .55rem; font-size: 13px; font-weight: 700; color: var(--soft); }
-    .role-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+    .role-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; }
     .role-option {
       position: relative; display: block; margin: 0; padding: .8rem .9rem;
       border: 1px solid var(--line-strong); border-radius: 13px;
@@ -51,7 +51,7 @@
           <label class="role-option" for="{{ radio.id_for_label }}">
             {{ radio.tag }}
             <span class="role-title">{{ radio.choice_label }}</span>
-            <span class="role-desc">{% if radio.data.value == "teacher" or radio.data.value == "coach" %}Reviewed before approval{% else %}Plan classes, work and study time{% endif %}</span>
+            <span class="role-desc">{% if radio.data.value == "coach" %}Team schedule, roster and practices · reviewed before approval{% else %}Classes, practices, games and study time{% endif %}</span>
           </label>
         {% endfor %}
       </div>
