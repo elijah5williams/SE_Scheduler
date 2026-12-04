@@ -156,3 +156,4 @@ html.dark .eyebrow { color: #4fd1a5; }
 html.dark .hero .eyebrow, html.dark .planner-hero .eyebrow { color: var(--gold); }
 html.dark .schedule-event .tag, html.dark .calendar-plan-item .tag { filter: brightness(1.6); }
 html.dark .schedule-event p, html.dark .calendar-plan-item p { color: var(--d-muted); }
+html.dark body.auth .field select { color: var(--d-text); }

@@ -20,28 +20,64 @@ class DateTimeInput(forms.DateTimeInput):
     input_type = "datetime-local"
 
 
-class SignupForm(UserCreationForm):
-    field_order = ["username", "school_email", "role", "password1", "password2"]
+NO_TEAM = "none"
 
-    role = forms.ChoiceField(
-        choices=Profile.ROLE_CHOICES,
-        widget=forms.RadioSelect,
-        initial=Profile.STUDENT,
-        label="I am a",
-    )
+
+class SignupForm(UserCreationForm):
+    """Sign-up for athletes (the main path) or coaches (?as=coach, reviewed by an admin)."""
+
+    field_order = ["first_name", "last_name", "username", "school_email", "team", "password1", "password2", "role"]
+
+    first_name = forms.CharField(max_length=150, label="First name")
+    last_name = forms.CharField(max_length=150, label="Last name")
     school_email = forms.EmailField(label="School email")
+    team = forms.ChoiceField(
+        label="Your team",
+        error_messages={"required": "Choose your team, or pick \u201cMy team isn't listed\u201d."},
+    )
+    role = forms.ChoiceField(choices=Profile.ROLE_CHOICES, widget=forms.HiddenInput, initial=Profile.STUDENT, required=False)
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("username", "school_email", "role")
+        fields = ("first_name", "last_name", "username")
+
+    def __init__(self, *args, role=Profile.STUDENT, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.role = role if role in dict(Profile.ROLE_CHOICES) else Profile.STUDENT
+        self.fields["role"].initial = self.role
+        self.fields["first_name"].widget.attrs.update(autocomplete="given-name", autocapitalize="words")
+        self.fields["last_name"].widget.attrs.update(autocomplete="family-name", autocapitalize="words")
+        self.fields["username"].widget.attrs.update(autocapitalize="none", autocorrect="off", spellcheck="false")
+        self.fields["school_email"].widget.attrs.update(autocomplete="email", placeholder="first.last@assumption.edu")
+        self.fields["password2"].label = "Confirm password"
+        if self.role == Profile.COACH:
+            del self.fields["team"]
+        else:
+            teams = [(str(team.pk), team.name.replace("Assumption ", "", 1)) for team in Team.objects.order_by("name")]
+            self.fields["team"].choices = [("", "Choose your team")] + teams + [(NO_TEAM, "My team isn't listed")]
+
+    def clean_role(self):
+        return self.role  # set by which sign-up page this is, not by the visitor
+
+    def clean_team(self):
+        value = self.cleaned_data.get("team")
+        if value == NO_TEAM:
+            return None
+        team = Team.objects.filter(pk=value).first() if str(value).isdigit() else None
+        if team is None:
+            raise forms.ValidationError("Choose your team, or pick \u201cMy team isn't listed\u201d.")
+        return team
 
     def clean_school_email(self):
         email = self.cleaned_data["school_email"].lower()
         domain = email.rsplit("@", 1)[1]
         if domain not in ALLOWED_DOMAINS:
             raise forms.ValidationError("Please use your school email address.")
-        if Profile.objects.filter(school_email=email).exists():
-            raise forms.ValidationError("That email is already registered.")
+        if Profile.objects.filter(school_email=email).exists() or User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "You already have an account (it may have come from your team's roster). "
+                "Use \u201cForgot password?\u201d on the log-in page to set your password."
+            )
         return email
 
 

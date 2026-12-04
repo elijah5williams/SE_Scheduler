@@ -304,6 +304,8 @@ class Profile(models.Model):
     verified_role = models.CharField(max_length=10, choices=ROLE_CHOICES, blank=True)  # what the check confirmed
     verified_at = models.DateTimeField(null=True, blank=True)
     calendar_token = models.CharField(max_length=40, blank=True, db_index=True)
+    # The team an athlete picked when signing up. They join it once their school email is confirmed.
+    signup_team = models.ForeignKey("Team", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

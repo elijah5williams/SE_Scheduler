@@ -8,7 +8,7 @@
     {% if request.session.verification_email %}<strong>{{ request.session.verification_email }}</strong>{% else %}your school email{% endif %}.
     Open it to finish creating your account.
   </p>
-  <div class="notice info">Athletes can log in as soon as they click the link. Coach accounts are reviewed first.</div>
+  <div class="notice info">Athletes join their team and can log in as soon as they click the link. Coach accounts are reviewed by an admin first.</div>
   <p class="fine" style="text-align:left;margin-top:0">Don't see it after a few minutes? Check your spam or junk folder.</p>
   <div class="divider">Already verified?</div>
   <a class="secondary" href="{% url 'login' %}">Back to log in</a>
