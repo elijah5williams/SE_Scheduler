@@ -140,6 +140,14 @@ class AcademicTask(models.Model):
     completed = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    MANUAL = "manual"
+    SYLLABUS = "syllabus"
+    BRIGHTSPACE = "brightspace"
+    SOURCES = [(MANUAL, "Added by hand"), (SYLLABUS, "From a syllabus"), (BRIGHTSPACE, "From Brightspace")]
+    source = models.CharField(max_length=20, choices=SOURCES, default=MANUAL)
+    # Brightspace's id for the calendar item, so the next sync updates it instead of adding it again.
+    external_id = models.CharField(max_length=255, blank=True, db_index=True)
+
     class Meta:
         ordering = ["completed", "due_date"]
 
@@ -568,3 +576,18 @@ class PushKeys(models.Model):
 
     def __str__(self):
         return f"Notification keys ({self.created_at:%Y-%m-%d})"
+
+
+class BrightspaceFeed(models.Model):
+    """A student's Brightspace calendar link. Assignments and due dates are read from it every hour."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="brightspace")
+    url = models.URLField(max_length=1000)
+    synced_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=300, blank=True)
+    # Brightspace items the student deleted here, so syncing doesn't bring them back.
+    ignored_ids = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Brightspace for {self.user}"

@@ -1,0 +1,93 @@
+{% extends "planner/base.html" %}
+{% load static %}
+
+{% block title %}Bring in your work · Athlete Academic Assistant{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'planner/import.css' %}">{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div><span class="eyebrow">Skip the typing</span><h1>Bring in your work.</h1><p>Upload a syllabus or connect Brightspace, and your homework, quizzes and exams land in Academic Work with their due dates.</p></div>
+    <a class="button button-ghost" href="{% url 'planner:tasks' %}">Back to academic work</a>
+</div>
+
+<div class="import-grid">
+    <section class="panel import-card" id="syllabus">
+        <span class="import-badge">Any class</span>
+        <h2>Upload a syllabus</h2>
+        <p>We read the course schedule and pick out homework, quizzes, exams and the final. You check the list before anything is added.</p>
+        {% if syllabus_error %}<div class="import-error" role="alert">{{ syllabus_error }}</div>{% endif %}
+        <form method="post" action="{% url 'planner:syllabus_upload' %}" enctype="multipart/form-data" class="import-form" style="display:grid;gap:14px">
+            {% csrf_token %}
+            <label class="drop-zone" data-drop>
+                <input type="file" name="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+                <strong>Choose your syllabus</strong>
+                <small>PDF, Word (.docx) or text · or drop it here</small>
+                <span class="file-name" data-file-name></span>
+            </label>
+            <div class="field">
+                <label for="course">Course <small style="font-weight:500;color:var(--muted)">(optional, we'll find it)</small></label>
+                <input id="course" name="course" value="{{ course }}" placeholder="Example: MAT 118" maxlength="80" list="course-list">
+                <datalist id="course-list">{% for c in courses %}<option value="{{ c }}">{% endfor %}</datalist>
+            </div>
+            <details {% if text %}open{% endif %}>
+                <summary>No file? Paste the schedule instead</summary>
+                <div class="field"><textarea name="text" placeholder="Paste the course schedule or the whole syllabus">{{ text }}</textarea></div>
+            </details>
+            <button class="button button-primary" type="submit">Find my due dates</button>
+        </form>
+    </section>
+
+    <section class="panel import-card" id="brightspace">
+        {% if feed %}
+            <span class="import-badge">Connected</span>
+            <h2>Brightspace</h2>
+            <div class="sync-status">
+                <strong>{{ brightspace_count }} item{{ brightspace_count|pluralize }} from Brightspace</strong>
+                <small>{% if feed.synced_at %}Last checked {{ feed.synced_at|timesince }} ago. New assignments and due date changes are checked every hour.{% else %}Checking soon.{% endif %}</small>
+                {% if feed.last_error %}<small style="color:#a32a20">{{ feed.last_error }}</small>{% endif %}
+            </div>
+            <p>If you've turned on notifications in the app, you'll get one when a new assignment is posted or a due date moves.</p>
+            <div class="inline-actions">
+                <form method="post" action="{% url 'planner:brightspace_sync' %}">{% csrf_token %}<button class="button button-primary" type="submit">Check now</button></form>
+            </div>
+            <form method="post" action="{% url 'planner:brightspace_disconnect' %}" style="display:grid;gap:10px">
+                {% csrf_token %}
+                <label class="check-line"><input type="checkbox" name="remove_work" value="1"> Also remove unfinished Brightspace work</label>
+                <button class="button button-ghost" type="submit" style="width:fit-content">Disconnect Brightspace</button>
+            </form>
+        {% else %}
+            <span class="import-badge off">Not connected</span>
+            <h2>Connect Brightspace</h2>
+            <p>Every assignment, quiz and discussion due date from all your courses, kept up to date on its own.</p>
+            <ol class="steps">
+                <li>In Brightspace, open <b>Calendar</b>.</li>
+                <li>Click <b>Subscribe</b> (under the calendar list, or in the <b>⋯</b> menu).</li>
+                <li>Choose <b>All Courses</b>, then copy the link it shows.</li>
+                <li>Paste it below.</li>
+            </ol>
+            {% if brightspace_error %}<div class="import-error" role="alert">{{ brightspace_error }}</div>{% endif %}
+            <form method="post" action="{% url 'planner:brightspace_connect' %}" style="display:grid;gap:12px">
+                {% csrf_token %}
+                <div class="field">
+                    <label for="bs-url">Brightspace calendar link</label>
+                    <input id="bs-url" name="url" type="url" inputmode="url" value="{{ url }}" placeholder="https://mybrightspace.assumption.edu/d2l/le/calendar/feed/…" required>
+                </div>
+                <button class="button button-primary" type="submit">Connect Brightspace</button>
+            </form>
+            <p style="font-size:12.5px">The link is private to you, like a password. It only lets us read your calendar, not your grades or messages.</p>
+        {% endif %}
+    </section>
+</div>
+
+<script>
+  (function () {
+    var zone = document.querySelector("[data-drop]");
+    if (!zone) return;
+    var input = zone.querySelector("input"), label = zone.querySelector("[data-file-name]");
+    function show() { label.textContent = input.files && input.files[0] ? input.files[0].name : ""; }
+    input.addEventListener("change", show);
+    ["dragenter", "dragover"].forEach(function (e) { zone.addEventListener(e, function () { zone.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (e) { zone.addEventListener(e, function () { zone.classList.remove("over"); }); });
+  })();
+</script>
+{% endblock %}

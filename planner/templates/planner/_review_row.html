@@ -1,0 +1,9 @@
+{% with i=forloop.counter0 %}
+<div class="review-row{% if not item.picked %} off{% endif %}" title="{{ item.line }}">
+    <input type="checkbox" name="pick-{{ i }}" value="1" {% if item.picked %}checked{% endif %} aria-label="Add {{ item.title }}">
+    <input class="title-input" name="title-{{ i }}" value="{{ item.title }}" maxlength="140" aria-label="Title">
+    <select name="type-{{ i }}" aria-label="Type">{% for value, label in task_types %}<option value="{{ value }}" {% if value == item.task_type %}selected{% endif %}>{% if value == "exam" %}Exam / quiz{% else %}{{ label }}{% endif %}</option>{% endfor %}</select>
+    <input class="date-input" type="date" name="date-{{ i }}" value="{{ item.due|date:'Y-m-d' }}" aria-label="Due date">
+    <input class="time-input" type="time" name="time-{{ i }}" value="{{ item.due_time|time:'H:i' }}" aria-label="Time">
+</div>
+{% endwith %}

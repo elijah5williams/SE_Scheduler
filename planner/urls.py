@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import app_views, views
+from . import app_views, import_views, views
 
 
 app_name = "planner"
@@ -16,6 +16,12 @@ urlpatterns = [
     path("events/<int:pk>/delete/", views.event_delete, name="event_delete"),
     path("tasks/", views.task_list, name="tasks"),
     path("tasks/add/", views.task_create, name="task_create"),
+    path("tasks/import/", import_views.import_hub, name="import_hub"),
+    path("tasks/import/syllabus/", import_views.syllabus_upload, name="syllabus_upload"),
+    path("tasks/import/syllabus/save/", import_views.syllabus_save, name="syllabus_save"),
+    path("tasks/import/brightspace/connect/", import_views.brightspace_connect, name="brightspace_connect"),
+    path("tasks/import/brightspace/sync/", import_views.brightspace_sync, name="brightspace_sync"),
+    path("tasks/import/brightspace/disconnect/", import_views.brightspace_disconnect, name="brightspace_disconnect"),
     path("tasks/<int:pk>/edit/", views.task_update, name="task_update"),
     path("tasks/<int:pk>/toggle/", views.task_toggle, name="task_toggle"),
     path("tasks/<int:pk>/delete/", views.task_delete, name="task_delete"),

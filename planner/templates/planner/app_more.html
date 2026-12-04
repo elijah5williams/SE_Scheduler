@@ -12,6 +12,7 @@
       <a class="more-row" href="{% url 'planner:team_create' %}"><span class="ic" aria-hidden="true">＋</span><span class="txt">New team</span><span class="chev" aria-hidden="true">›</span></a>
     {% else %}
       <a class="more-row" href="{% url 'planner:tasks' %}"><span class="ic" aria-hidden="true">📝</span><span class="txt">Academic work<small>Assignments, exams, projects and readings</small></span><span class="chev" aria-hidden="true">›</span></a>
+      <a class="more-row" href="{% url 'planner:import_hub' %}"><span class="ic" aria-hidden="true">📄</span><span class="txt">Syllabus &amp; Brightspace<small>Bring in due dates automatically</small></span><span class="chev" aria-hidden="true">›</span></a>
       <a class="more-row" href="{% url 'planner:team_join' %}"><span class="ic" aria-hidden="true">🏈</span><span class="txt">Join a team</span><span class="chev" aria-hidden="true">›</span></a>
     {% endif %}
   </section>

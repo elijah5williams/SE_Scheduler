@@ -130,6 +130,11 @@ VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:noreply@assumption.edu")
 PUSH_SEND_INLINE = False  # tests set this so notifications send right away
 
+# Brightspace calendar links are accepted from mybrightspace.assumption.edu, *.brightspace.com,
+# *.desire2learn.com and *.d2l.com.
+# If your school's Brightspace uses its own web address, list it here (comma-separated).
+BRIGHTSPACE_HOSTS = [h for h in os.environ.get("BRIGHTSPACE_HOSTS", "").split(",") if h.strip()]
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "login"
