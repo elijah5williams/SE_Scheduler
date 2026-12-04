@@ -2,6 +2,23 @@
   {# Installable app: manifest, icons and the service worker (see planner/pwa.py). #}
   <link rel="manifest" href="{% url 'pwa_manifest' %}">
   <meta name="theme-color" content="#0a2240">
+  {% if festive_season %}
+  <script>
+    /* Holiday decorations: on for the season unless this person turned them off. */
+    (function () {
+      var root = document.documentElement, on = true;
+      try { on = localStorage.getItem("festive") !== "off"; } catch (e) {}
+      root.classList.toggle("festive", on);
+      window.setFestive = function (value) {
+        try { value ? localStorage.removeItem("festive") : localStorage.setItem("festive", "off"); } catch (e) {}
+        root.classList.toggle("festive", !!value);
+        document.dispatchEvent(new CustomEvent("festivechange", { detail: !!value }));
+      };
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'planner/festive.css' %}">
+  <script src="{% static 'planner/festive.js' %}" defer></script>
+  {% endif %}
   <link rel="icon" type="image/svg+xml" href="{% static 'planner/icons/icon.svg' %}">
   <link rel="icon" type="image/png" sizes="48x48" href="{% static 'planner/icons/favicon-48.png' %}">
   <link rel="apple-touch-icon" href="{% static 'planner/icons/apple-touch-icon.png' %}">

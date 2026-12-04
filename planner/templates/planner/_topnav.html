@@ -21,6 +21,7 @@
     {% endif %}
   </nav>
   <div class="nav-user">
+    {% if festive_season %}<button type="button" class="theme-toggle festive-toggle" data-festive-toggle aria-pressed="true" title="Holiday decorations">🎄</button>{% endif %}
     <button type="button" class="theme-toggle" data-theme-toggle title="Appearance" aria-label="Appearance: follow my computer"></button>
     <span class="nav-name">{{ user.get_full_name|default:user.username }}<small>{{ profile.display_title }}</small></span>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>

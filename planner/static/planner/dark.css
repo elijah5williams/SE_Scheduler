@@ -161,3 +161,4 @@ html.dark .check-button:not(.checked) { color: #4a5568; background: var(--d-surf
 html.dark .check-button.checked, html.dark .check-button:hover { color: #fff; background: #20a07f; border-color: #20a07f; }
 html.dark .link-button { color: #6ed3ac; }
 html.dark .theme-toggle { background: var(--d-surface-2); color: var(--d-text); border-color: var(--d-line); }
+html.dark .nav-user .festive-toggle:hover { background: var(--d-surface-2); }

@@ -190,3 +190,34 @@ class NotificationTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(reverse("planner:push_test"))
         self.assertFalse(PushSubscription.objects.exists())
+
+
+class FestiveThemeTests(TestCase):
+    def setUp(self):
+        make_user("student")
+        self.client.login(username="student", password="pw-test-123")
+
+    def test_season(self):
+        from datetime import date
+
+        from .context_processors import festive_season
+
+        self.assertTrue(festive_season(date(2026, 12, 4)))
+        self.assertTrue(festive_season(date(2027, 1, 6)))
+        self.assertFalse(festive_season(date(2027, 1, 7)))
+        self.assertFalse(festive_season(date(2026, 11, 30)))
+        with override_settings(FESTIVE_THEME="off"):
+            self.assertFalse(festive_season(date(2026, 12, 25)))
+        with override_settings(FESTIVE_THEME="on"):
+            self.assertTrue(festive_season(date(2026, 7, 4)))
+
+    def test_decorations_and_switches(self):
+        with override_settings(FESTIVE_THEME="on"):
+            page = self.client.get(reverse("planner:dashboard"))
+            self.assertContains(page, "festive.css")
+            self.assertContains(page, "data-festive-toggle")
+            self.assertContains(self.client.get(reverse("planner:app_more")), "data-festive-switch")
+        with override_settings(FESTIVE_THEME="off"):
+            page = self.client.get(reverse("planner:dashboard"))
+            self.assertNotContains(page, "festive.css")
+            self.assertNotContains(page, "data-festive-toggle")

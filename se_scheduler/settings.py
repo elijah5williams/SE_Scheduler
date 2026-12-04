@@ -133,6 +133,10 @@ PUSH_SEND_INLINE = False  # tests set this so notifications send right away
 # Brightspace calendar links are accepted from mybrightspace.assumption.edu, *.brightspace.com,
 # *.desire2learn.com and *.d2l.com.
 # If your school's Brightspace uses its own web address, list it here (comma-separated).
+# Holiday decorations (snow, lights): "auto" offers them Dec 1 - Jan 6, "on" all year, "off" never.
+# Each person can still turn them off with the tree button in the top menu.
+FESTIVE_THEME = os.environ.get("FESTIVE_THEME", "auto").strip().lower()
+
 BRIGHTSPACE_HOSTS = [h for h in os.environ.get("BRIGHTSPACE_HOSTS", "").split(",") if h.strip()]
 
 LOGIN_URL = "login"

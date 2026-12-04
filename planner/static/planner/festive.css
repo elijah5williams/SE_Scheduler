@@ -1,0 +1,42 @@
+/* Holiday decorations. Everything here only applies while <html> has the "festive" class. */
+
+/* String of lights across the top of the page */
+.festive-lights { position: absolute; top: 0; left: 0; right: 0; height: 34px; overflow: hidden; pointer-events: none; z-index: 60; }
+.festive-lights::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 18px;
+  background: radial-gradient(ellipse 26px 12px at 23px 0, transparent 10px, #2b3a2e 10.5px, #2b3a2e 11.5px, transparent 12px) 0 0 / 46px 18px repeat-x; opacity: .75; }
+.festive-lights i { position: absolute; top: 8px; width: 9px; height: 14px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  animation: festive-twinkle 2.6s ease-in-out infinite; }
+.festive-lights i::before { content: ""; position: absolute; top: -3px; left: 2px; width: 5px; height: 4px; border-radius: 1px; background: #4a5a4c; }
+.festive-lights i.red { background: #ff4d4d; box-shadow: 0 2px 10px 2px rgba(255, 77, 77, .6); }
+.festive-lights i.gold { background: #ffd34d; box-shadow: 0 2px 10px 2px rgba(255, 211, 77, .6); }
+.festive-lights i.green { background: #3ee07a; box-shadow: 0 2px 10px 2px rgba(62, 224, 122, .55); }
+.festive-lights i.blue { background: #5ab4ff; box-shadow: 0 2px 10px 2px rgba(90, 180, 255, .6); }
+@keyframes festive-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; filter: saturate(.6); } }
+
+/* Gentle snow (skipped for people who turn off motion) */
+.festive-snow { position: fixed; inset: 0; pointer-events: none; z-index: 55; overflow: hidden; }
+.festive-snow i { position: absolute; top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(255, 255, 255, .8);
+  animation-name: festive-fall, festive-sway; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
+@keyframes festive-fall { to { transform: translateY(calc(100vh + 24px)); } }
+@keyframes festive-sway { from { margin-left: -14px; } to { margin-left: 14px; } }
+html:not(.dark) .festive-snow i { background: #fff; box-shadow: 0 0 3px rgba(90, 130, 180, .55); }
+
+/* Santa hat on the logo */
+html.festive .nav-brand { position: relative; }
+html.festive .nav-brand::before { content: ""; position: absolute; left: -10px; top: -15px; width: 36px; height: 30px; z-index: 3; transform: rotate(-22deg); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 30'%3E%3Cpath d='M5 23 C8 11 15 4 24 5 C29 6 31 11 32 16 L28 15 C27 12 25 10 22 11 C17 13 15 18 15 23 Z' fill='%23d62f2f'/%3E%3Cpath d='M15 6 C19 3 25 3 28 6' fill='none' stroke='%23b02222' stroke-width='1.2' opacity='.5'/%3E%3Crect x='2' y='21' width='19' height='7' rx='3.5' fill='%23fff'/%3E%3Ccircle cx='31' cy='17' r='4' fill='%23fff'/%3E%3C/svg%3E") no-repeat center / contain;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25)); }
+
+/* Small touches */
+html.festive .eyebrow::before { content: "❄ "; }
+html.festive .button-primary, html.festive .app-tab-add span.plus { box-shadow: 0 0 0 2px rgba(214, 47, 47, .0), 0 10px 22px rgba(165, 30, 30, .22); }
+html.festive .day-column.today > header, html.festive .nav-links a.on { box-shadow: inset 0 -3px 0 #d62f2f; }
+
+/* The tree button in the top menu */
+.festive-toggle { font-size: 17px; filter: grayscale(1); opacity: .65; }
+.festive-toggle[aria-pressed="true"] { filter: none; opacity: 1; }
+
+/* App mode: lights sit under the phone's status bar */
+html.is-app .festive-lights { position: fixed; top: env(safe-area-inset-top, 0); }
+
+@media print { .festive-lights, .festive-snow { display: none; } }
