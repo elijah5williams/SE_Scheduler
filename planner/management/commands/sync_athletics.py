@@ -5,6 +5,15 @@ from planner.roster import password_hash
 from planner.schedule_sync import ScheduleError
 
 
+def never_logged_in_roster_accounts():
+    """Athletes and coaches from team rosters who have never logged in (so still on the starting password)."""
+    from django.contrib.auth.models import User
+    from django.db.models import Q
+
+    ids = User.objects.filter(Q(teams__isnull=False) | Q(staff_roles__isnull=False)).values("pk")
+    return User.objects.filter(pk__in=ids, is_active=True, is_staff=False, is_superuser=False, last_login__isnull=True)
+
+
 class Command(BaseCommand):
     help = (
         "Create every Assumption team from assumptiongreyhounds.com: athlete and coach accounts "
@@ -15,7 +24,8 @@ class Command(BaseCommand):
         parser.add_argument("sports", nargs="*", help="Only these sports, by website slug (e.g. mens-basketball).")
         parser.add_argument(
             "--password",
-            help="Password for NEW accounts so they can log in right away. Existing accounts keep theirs.",
+            help="Starting password for roster accounts so they can log in right away. Accounts that "
+            "have logged in before keep their own password.",
         )
         parser.add_argument("--no-schedules", action="store_true", help="Only rosters, skip schedules.")
 
@@ -43,6 +53,9 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"{s['sport']}: {s['athletes']} athletes, {s['coaches']} coaches, {s['games']} events{note}"
             )
+        if hashed and totals["teams"]:
+            reset = never_logged_in_roster_accounts().exclude(password=hashed).update(password=hashed)
+            self.stdout.write(f"Starting password set on {reset} roster account(s) that haven't logged in yet.")
         if not totals["teams"]:
             raise CommandError("No teams were imported. Is assumptiongreyhounds.com reachable?")
         self.stdout.write(
