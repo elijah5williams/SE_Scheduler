@@ -56,3 +56,29 @@ class AthleticsTests(TestCase):
         self.assertEqual([g.result for g in games], ["6th (176)", "17th/32 (515)", "Canceled"])
         self.assertTrue(games[1].time_tba)
         self.assertFalse(games[0].time_tba)
+
+
+class StartingPasswordTests(TestCase):
+    def test_roster_accounts_that_never_logged_in_get_the_starting_password(self):
+        from django.contrib.auth.models import User
+        from django.utils import timezone
+
+        from planner.management.commands.sync_athletics import never_logged_in_roster_accounts
+        from planner.models import Team
+        from planner.roster import password_hash
+
+        team = Team.objects.create(name="Assumption Football")
+        fresh = User.objects.create_user("fresh.athlete", password="random-old")
+        used = User.objects.create_user("used.athlete", password="my-own-password")
+        used.last_login = timezone.now()
+        used.save()
+        outsider = User.objects.create_user("signup.only", password="theirs")
+        team.athletes.add(fresh, used)
+
+        hashed = password_hash("greyhounds")
+        never_logged_in_roster_accounts().exclude(password=hashed).update(password=hashed)
+        for user in (fresh, used, outsider):
+            user.refresh_from_db()
+        self.assertTrue(fresh.check_password("greyhounds"))
+        self.assertTrue(used.check_password("my-own-password"))
+        self.assertTrue(outsider.check_password("theirs"))
